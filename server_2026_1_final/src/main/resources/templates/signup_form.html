@@ -1,0 +1,44 @@
+<html layout:decorate="~{layout}">
+<div layout:fragment="content" class="container d-flex justify-content-center align-items-center" style="min-height: 70vh;">
+    
+    <!-- 카드의 테두리 선과 호버 애니메이션 없이, 자연스러운 평면 흰색 배경으로 폼 영역을 분리 -->
+    <div class="bg-white rounded-3 p-4" style="max-width: 460px; width: 100%;">
+        <div class="text-center mb-4">
+            <h3 class="fw-bold text-dark mb-1" style="letter-spacing: -1px;">회원가입</h3>
+            <p class="text-muted small m-0">새로운 계정을 만들어 퀴즈 놀이터를 즐겨보세요.</p>
+        </div>
+        
+        <form th:action="@{/user/signup}" th:object="${userCreateForm}" method="post">
+            <div th:replace="~{form_errors :: formErrorsFragment}"></div>
+            
+            <div class="mb-3">
+                <label for="userid" class="form-label fw-bold small text-secondary">아이디</label>
+                <input type="text" th:field="*{userid}" id="userid" class="form-control rounded-pill border-light bg-light px-3 py-2 fw-semibold" placeholder="4자 이상 25자 이하" style="font-size: 0.85rem; box-shadow: none;">
+            </div>
+            
+            <div class="mb-3">
+                <label for="nickname" class="form-label fw-bold small text-secondary">닉네임</label>
+                <input type="text" th:field="*{nickname}" id="nickname" class="form-control rounded-pill border-light bg-light px-3 py-2 fw-semibold" placeholder="2자 이상 20자 이하" style="font-size: 0.85rem; box-shadow: none;">
+            </div>
+            
+            <div class="mb-3">
+                <label for="password1" class="form-label fw-bold small text-secondary">비밀번호</label>
+                <input type="password" th:field="*{password1}" id="password1" class="form-control rounded-pill border-light bg-light px-3 py-2 fw-semibold" placeholder="비밀번호 입력" style="font-size: 0.85rem; box-shadow: none;">
+            </div>
+            
+            <div class="mb-4">
+                <label for="password2" class="form-label fw-bold small text-secondary">비밀번호 확인</label>
+                <input type="password" th:field="*{password2}" id="password2" class="form-control rounded-pill border-light bg-light px-3 py-2 fw-semibold" placeholder="비밀번호 재확인 입력" style="font-size: 0.85rem; box-shadow: none;">
+            </div>
+            
+            <button type="submit" class="btn btn-sky-primary w-100 py-2 fw-bold" style="font-size: 0.95rem;">회원등록</button>
+        </form>
+        
+        <div class="text-center mt-3 border-top pt-3" style="border-top-color: #f1f5f9 !important;">
+            <span class="text-muted small">이미 회원가입을 하셨나요?</span>
+            <a th:href="@{/user/signin}" class="text-decoration-none small fw-bold ms-1" style="color: var(--sky-primary);">로그인</a>
+        </div>
+    </div>
+
+</div>
+</html>

@@ -1,0 +1,226 @@
+<html layout:decorate="~{layout}">
+<div layout:fragment="content" class="container d-flex flex-column justify-content-center align-items-center my-5">
+    
+    <!-- [신규] 이전 화면으로 돌아가기 버튼 -->
+    <div class="w-100 mb-3" style="max-width: 650px;">
+        <button type="button" class="btn btn-light btn-sm fw-bold text-secondary rounded-pill px-3" onclick="history.back();" style="border: 1px solid #e2e8f0; background-color: #ffffff;">
+            <span style="position: relative; top: -1px;">&larr;</span> 뒤로 가기
+        </button>
+    </div>
+
+    <div class="bg-white rounded-3 p-4 soft-card" style="max-width: 650px; width: 100%;">
+        <div class="text-center mb-4">
+            <h3 class="fw-bold text-dark mb-1" style="letter-spacing: -1px;">퀴즈 출제하기</h3>
+            <p class="text-muted small m-0">다양한 유형의 단일 퀴즈를 직접 만들어 보세요.</p>
+        </div>
+
+        <form th:action="@{/quiz/create}" th:object="${quizCreateForm}" method="post">
+            <div th:replace="~{form_errors :: formErrorsFragment}"></div>
+
+            <!-- 1. 퀴즈 유형 라디오 버튼 -->
+            <div class="mb-4">
+                <label class="form-label fw-bold small text-secondary">퀴즈 유형 선택</label>
+                <div class="d-flex gap-4">
+                    <div class="form-check">
+                        <input class="form-check-input" type="radio" th:field="*{quizType}" value="MULTIPLE" id="typeMultiple" onchange="toggleQuizFields()">
+                        <label class="form-check-label fw-semibold" for="typeMultiple" style="font-size: 0.9rem;">선택형</label>
+                    </div>
+                    <div class="form-check">
+                        <input class="form-check-input" type="radio" th:field="*{quizType}" value="SHORT" id="typeShort" onchange="toggleQuizFields()">
+                        <label class="form-check-label fw-semibold" for="typeShort" style="font-size: 0.9rem;">주관식</label>
+                    </div>
+                    <div class="form-check">
+                        <input class="form-check-input" type="radio" th:field="*{quizType}" value="OX" id="typeOx" onchange="toggleQuizFields()">
+                        <label class="form-check-label fw-semibold" for="typeOx" style="font-size: 0.9rem;">O/X형</label>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 2. 문제 내용 입력 -->
+            <div class="mb-3">
+                <label for="content" class="form-label fw-bold small text-secondary">문제 내용</label>
+                <textarea th:field="*{content}" id="content" class="form-control rounded-3 border-light bg-light px-3 py-2 fw-semibold" rows="3" placeholder="퀴즈 질문을 명확하게 입력해 주세요." style="font-size: 0.9rem; box-shadow: none;"></textarea>
+            </div>
+
+            <!-- 3-A. 동적 입력 영역: 선택형(MULTIPLE) - 2~4개 동적 생성 -->
+            <div id="field-multiple" class="mb-4 p-3 bg-light rounded-3 border border-light">
+                <div class="d-flex justify-content-between align-items-center mb-3">
+                    <label class="form-label fw-bold small text-secondary m-0">선택지 및 정답 입력</label>
+                    <button type="button" id="btnAddOption" class="btn btn-sm btn-sky-outline py-1 px-3 fw-bold rounded-pill" style="font-size: 0.8rem;" onclick="addOption()">+ 선택지 추가</button>
+                </div>
+                
+                <div id="optionsContainer">
+                    <!-- 초기 구성을 위한 기본 2개 노출 -->
+                    <div class="mb-2 d-flex align-items-center gap-2 option-row">
+                        <span class="fw-bold text-muted small option-number" style="width: 20px;">1.</span>
+                        <input type="text" name="options[0]" class="form-control rounded-pill border-0 px-3 py-2 fw-semibold option-input" style="font-size: 0.85rem;" placeholder="첫 번째 선택지">
+                        <button type="button" class="btn btn-sm text-danger border-0 btn-remove-option fw-bold" style="display: none;" onclick="removeOption(this)">삭제</button>
+                    </div>
+                    <div class="mb-2 d-flex align-items-center gap-2 option-row">
+                        <span class="fw-bold text-muted small option-number" style="width: 20px;">2.</span>
+                        <input type="text" name="options[1]" class="form-control rounded-pill border-0 px-3 py-2 fw-semibold option-input" style="font-size: 0.85rem;" placeholder="두 번째 선택지">
+                        <button type="button" class="btn btn-sm text-danger border-0 btn-remove-option fw-bold" style="display: none;" onclick="removeOption(this)">삭제</button>
+                    </div>
+                </div>
+                
+                <hr class="border-light my-3">
+                
+                <label for="correctOptionIndex" class="form-label fw-bold small text-secondary">정답 번호 선택</label>
+                <select th:field="*{correctOptionIndex}" id="correctOptionIndex" th:data-selected-value="*{correctOptionIndex}" class="form-select rounded-pill border-0 fw-semibold bg-white" style="font-size: 0.85rem;">
+                    <!-- JS를 통해 옵션 개수에 맞게 동적으로 렌더링 됩니다 -->
+                </select>
+            </div>
+
+            <!-- 3-B. 동적 입력 영역: 주관식(SHORT) -->
+            <div id="field-short" class="mb-4 p-3 bg-light rounded-3 border border-light" style="display: none;">
+                <label for="correctAnswer" class="form-label fw-bold small text-secondary">주관식 정답 <span class="text-muted fw-normal">(복수 정답 허용)</span></label>
+                <input type="text" th:field="*{correctAnswer}" id="correctAnswer" class="form-control rounded-pill border-0 px-3 py-2 fw-semibold" style="font-size: 0.85rem;" placeholder="인정할 정답들을 쉼표(,)로 구분하여 입력해 주세요. 예: 사과, apple, 풋사과">
+                <small class="text-muted mt-2 d-block ms-1">사용자가 입력한 답이 위 목록 중 하나와 일치하면 정답으로 처리됩니다.</small>
+            </div>
+
+            <!-- 3-C. 동적 입력 영역: O/X형(OX) -->
+            <div id="field-ox" class="mb-4 p-3 bg-light rounded-3 border border-light" style="display: none;">
+                <label class="form-label fw-bold small text-secondary mb-3">정답 선택</label>
+                <div class="d-flex gap-4 px-2">
+                    <div class="form-check">
+                        <input class="form-check-input" type="radio" th:field="*{answerOx}" value="true" id="oxTrue">
+                        <label class="form-check-label fw-bold text-primary" for="oxTrue">O (맞음)</label>
+                    </div>
+                    <div class="form-check">
+                        <input class="form-check-input" type="radio" th:field="*{answerOx}" value="false" id="oxFalse">
+                        <label class="form-check-label fw-bold text-danger" for="oxFalse">X (틀림)</label>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 4. 키워드 및 리스트 숨김 처리 옵션 -->
+            <div class="row align-items-end mb-4">
+                <div class="col-md-8">
+                    <label for="keyword" class="form-label fw-bold small text-secondary">키워드 (태그)</label>
+                    <input type="text" th:field="*{keyword}" id="keyword" class="form-control rounded-pill border-light bg-light px-3 py-2 fw-semibold" placeholder="쉼표(,)로 구분해 주세요. 예: 역사, 한국사" style="font-size: 0.85rem; box-shadow: none;">
+                </div>
+                <div class="col-md-4 pt-3 pt-md-0">
+                    <div class="form-check form-switch p-0 d-flex justify-content-md-end align-items-center gap-2">
+                        <label class="form-check-label fw-bold small text-secondary mb-0" for="hiddenSwitch">목록에서 숨기기</label>
+                        <input class="form-check-input m-0" type="checkbox" th:field="*{hidden}" id="hiddenSwitch">
+                    </div>
+                </div>
+            </div>
+
+            <button type="submit" class="btn btn-sky-primary w-100 py-2 fw-bold" style="font-size: 0.95rem;">단일 퀴즈 등록하기</button>
+        </form>
+    </div>
+</div>
+
+<script layout:fragment="script" type="text/javascript">
+    const MAX_OPTIONS = 4;
+    const MIN_OPTIONS = 2;
+
+    // 선택지 번호, input name 및 정답 select 박스를 동기화하는 핵심 로직
+    function updateOptionsUI() {
+        const rows = document.querySelectorAll('.option-row');
+        const btnAdd = document.getElementById('btnAddOption');
+        const selectCorrect = document.getElementById('correctOptionIndex');
+        
+        // 현재 선택되어 있거나 바인딩된 정답 인덱스 확보
+        let currentSelectedValue = selectCorrect.value;
+        if (selectCorrect.hasAttribute('data-selected-value') && selectCorrect.getAttribute('data-selected-value') !== '') {
+            currentSelectedValue = selectCorrect.getAttribute('data-selected-value');
+            selectCorrect.removeAttribute('data-selected-value'); 
+        }
+
+        // 최대 개수 도달 시 추가 버튼 숨김
+        if(btnAdd) {
+            btnAdd.style.display = rows.length >= MAX_OPTIONS ? 'none' : 'inline-block';
+        }
+
+        selectCorrect.innerHTML = '';
+
+        rows.forEach((row, index) => {
+            // 넘버링 및 배열 Name 속성 재할당
+            row.querySelector('.option-number').innerText = (index + 1) + '.';
+            row.querySelector('.option-input').name = 'options[' + index + ']';
+            row.querySelector('.option-input').placeholder = (index + 1) + '번째 선택지';
+
+            // 1, 2번 선택지는 삭제 불가능하도록 버튼 숨김 처리
+            const btnRemove = row.querySelector('.btn-remove-option');
+            if (btnRemove) {
+                btnRemove.style.display = index >= MIN_OPTIONS ? 'inline-block' : 'none';
+            }
+
+            // 하단 정답 번호 select 박스에 옵션 추가
+            const optionNode = document.createElement('option');
+            optionNode.value = index;
+            optionNode.text = (index + 1) + '번이 정답입니다.';
+            selectCorrect.appendChild(optionNode);
+        });
+
+        // 퀴즈 삭제 등으로 인해 범위를 벗어나지 않았다면 기존 정답 번호 유지
+        if (currentSelectedValue && parseInt(currentSelectedValue) < rows.length) {
+            selectCorrect.value = currentSelectedValue;
+        } else {
+            selectCorrect.value = "0";
+        }
+    }
+
+    // 선택지 추가 기능
+    function addOption() {
+        const container = document.getElementById('optionsContainer');
+        const rows = document.querySelectorAll('.option-row');
+        if (rows.length >= MAX_OPTIONS) return;
+
+        const newRow = document.createElement('div');
+        newRow.className = 'mb-2 d-flex align-items-center gap-2 option-row';
+        newRow.innerHTML = `
+            <span class="fw-bold text-muted small option-number" style="width: 20px;"></span>
+            <input type="text" class="form-control rounded-pill border-0 px-3 py-2 fw-semibold option-input" style="font-size: 0.85rem;">
+            <button type="button" class="btn btn-sm text-danger border-0 btn-remove-option fw-bold" onclick="removeOption(this)">삭제</button>
+        `;
+        container.appendChild(newRow);
+        updateOptionsUI();
+    }
+
+    // 선택지 삭제 기능
+    function removeOption(btn) {
+        const rows = document.querySelectorAll('.option-row');
+        if (rows.length <= MIN_OPTIONS) return;
+
+        btn.closest('.option-row').remove();
+        updateOptionsUI();
+    }
+
+    // 퀴즈 유형별 폼 숨김/표시 처리
+    function toggleQuizFields() {
+        let type = '';
+        const typeRadio = document.querySelector('input[type="radio"][name="quizType"]:checked');
+        if (typeRadio) {
+            type = typeRadio.value;
+        } else {
+            const typeHidden = document.querySelector('input[type="hidden"][name="quizType"]');
+            if (typeHidden) type = typeHidden.value;
+        }
+        if (!type) return;
+
+        const fieldMultiple = document.getElementById('field-multiple');
+        const fieldShort = document.getElementById('field-short');
+        const fieldOx = document.getElementById('field-ox');
+
+        if(fieldMultiple) fieldMultiple.style.display = 'none';
+        if(fieldShort) fieldShort.style.display = 'none';
+        if(fieldOx) fieldOx.style.display = 'none';
+
+        if (type === 'MULTIPLE') {
+            if(fieldMultiple) fieldMultiple.style.display = 'block';
+        } else if (type === 'SHORT') {
+            if(fieldShort) fieldShort.style.display = 'block';
+        } else if (type === 'OX') {
+            if(fieldOx) fieldOx.style.display = 'block';
+        }
+    }
+    
+    document.addEventListener("DOMContentLoaded", function() {
+        toggleQuizFields();
+        updateOptionsUI(); // 로딩 시점에 선택지 번호 및 Select 렌더링 초기화
+    });
+</script>
+</html>

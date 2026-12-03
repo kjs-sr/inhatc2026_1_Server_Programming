@@ -1,0 +1,83 @@
+<html layout:decorate="~{layout}">
+<div layout:fragment="content" class="container d-flex flex-column align-items-center my-5">
+    
+    <!-- 이전 화면으로 돌아가기 버튼 -->
+    <div class="w-100 mb-3" style="max-width: 700px;">
+        <button type="button" class="btn btn-light btn-sm fw-bold text-secondary rounded-pill px-3" onclick="history.back();" style="border: 1px solid #e2e8f0; background-color: #ffffff;">
+            <span style="position: relative; top: -1px;">&larr;</span> 이전 화면으로
+        </button>
+    </div>
+
+    <!-- 비정상 접근 시 에러 메시지 렌더링 영역 추가 -->
+    <div class="w-100 mb-3" style="max-width: 700px;" th:if="${errorMessage}">
+        <div class="alert alert-danger text-center fw-bold small border-0 rounded-pill py-2" style="background-color: #fee2e2; color: #b91c1c;" th:text="${errorMessage}">
+        </div>
+    </div>
+
+    <div class="bg-white rounded-3 p-4 soft-card" style="max-width: 700px; width: 100%;">
+        <!-- 출제자 및 퀴즈 메타 정보 -->
+        <div class="d-flex justify-content-between align-items-center mb-3 pb-3 border-bottom border-light">
+            <span class="badge badge-dummy px-3 py-2 fs-6">
+                <span th:if="${quiz.class.simpleName == 'ShortAnswerQuiz'}">단답형</span>
+                <span th:if="${quiz.class.simpleName == 'MultipleChoiceQuiz'}">선택형</span>
+                <span th:if="${quiz.class.simpleName == 'OxQuiz'}">O/X형</span>
+            </span>
+            <div class="text-secondary small fw-bold">
+                출제자: <span class="text-dark" th:text="${quiz.createBy.nickname}">작성자</span>
+            </div>
+        </div>
+
+        <!-- 퀴즈 질문 내용 -->
+        <div class="text-center my-5 px-3">
+            <h4 class="fw-bold text-dark" style="line-height: 1.6;" th:text="${quiz.content}">퀴즈 질문이 여기에 표시됩니다.</h4>
+        </div>
+
+        <!-- 정답 입력 폼 -->
+        <form th:action="@{|/quiz/solve/${quiz.id}|}" th:object="${quizAnswerForm}" method="post" class="mt-4">
+            <div th:replace="~{form_errors :: formErrorsFragment}"></div>
+
+            <div class="bg-light p-4 rounded-3 border border-light">
+                
+                <!-- 1. 선택형(MULTIPLE) UI -->
+                <th:block th:if="${quiz.class.simpleName == 'MultipleChoiceQuiz'}">
+                    <div class="d-grid gap-2">
+                        <div th:each="opt, stat : ${quiz.options}" class="form-check p-0 m-0">
+                            <!-- 라디오 버튼을 버튼 그룹처럼 꾸미기 위해 숨기고 label 활용 -->
+                            <input type="radio" class="btn-check" th:id="|option_${stat.index}|" th:field="*{answer}" th:value="${stat.index}">
+                            <label class="btn btn-outline-secondary w-100 text-start py-3 px-4 fw-bold rounded-pill" th:for="|option_${stat.index}|">
+                                <span class="me-2" style="color: var(--sky-primary);" th:text="|${stat.count}.|">1.</span> 
+                                <span th:text="${opt}">선택지 내용</span>
+                            </label>
+                        </div>
+                    </div>
+                </th:block>
+
+                <!-- 2. 주관식(SHORT) UI -->
+                <th:block th:if="${quiz.class.simpleName == 'ShortAnswerQuiz'}">
+                    <div class="mb-3 text-center">
+                        <label for="answer" class="form-label fw-bold text-secondary mb-3">정답을 입력해 주세요</label>
+                        <input type="text" th:field="*{answer}" id="answer" class="form-control form-control-lg rounded-pill border-0 text-center fw-bold text-primary shadow-sm" placeholder="정답 입력" autocomplete="off" autofocus>
+                    </div>
+                </th:block>
+
+                <!-- 3. O/X형(OX) UI -->
+                <th:block th:if="${quiz.class.simpleName == 'OxQuiz'}">
+                    <div class="d-flex justify-content-center gap-4">
+                        <input type="radio" class="btn-check" id="btn-ox-true" th:field="*{answer}" value="true">
+                        <label class="btn btn-outline-primary fw-bold rounded-circle d-flex align-items-center justify-content-center" th:for="btn-ox-true" style="width: 100px; height: 100px; font-size: 2.5rem;">O</label>
+
+                        <input type="radio" class="btn-check" id="btn-ox-false" th:field="*{answer}" value="false">
+                        <label class="btn btn-outline-danger fw-bold rounded-circle d-flex align-items-center justify-content-center" th:for="btn-ox-false" style="width: 100px; height: 100px; font-size: 2.5rem;">X</label>
+                    </div>
+                </th:block>
+
+            </div>
+
+            <div class="text-center mt-4 pt-2">
+                <button type="submit" class="btn btn-sky-primary btn-lg px-5 fw-bold rounded-pill shadow-sm">정답 제출하기</button>
+            </div>
+        </form>
+    </div>
+
+</div>
+</html>

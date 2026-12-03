@@ -1,0 +1,298 @@
+<html layout:decorate="~{layout}">
+<div layout:fragment="content" class="container my-5">
+    
+    <!-- 상단 인사말 및 제목 영역 -->
+    <div class="mb-5 text-center">
+        <h2 class="fw-bold text-dark mb-2" style="letter-spacing: -1px;">마이페이지</h2>
+        <p class="text-muted m-0" th:text="|${@siteUserRepository.findByUserid(#authentication.name).get().nickname}님의 관리 공간입니다.|">관리 공간입니다.</p>
+    </div>
+
+    <!-- 3단 마이페이지 탭 메뉴 -->
+    <div class="d-flex justify-content-center mb-5">
+        <ul class="nav nav-pills bg-white p-1 rounded-pill" id="myPageTab" role="tablist" style="border: 1px solid #e2e8f0;">
+            <li class="nav-item" role="presentation">
+                <button class="nav-link fw-bold px-4" id="tab-account" onclick="triggerMyPageTab('account')"
+                        th:classappend="${activeTab == null || activeTab == 'account'} ? 'active' : ''" type="button">계정 관리</button>
+            </li>
+            <li class="nav-item" role="presentation">
+                <button class="nav-link fw-bold px-4" id="tab-quizzes" onclick="triggerMyPageTab('quizzes')"
+                        th:classappend="${activeTab == 'quizzes'} ? 'active' : ''" type="button">퀴즈 관리</button>
+            </li>
+            <li class="nav-item" role="presentation">
+                <button class="nav-link fw-bold px-4" id="tab-quizlists" onclick="triggerMyPageTab('quizlists')"
+                        th:classappend="${activeTab == 'quizlists'} ? 'active' : ''" type="button">퀴즈 세트 관리</button>
+            </li>
+        </ul>
+    </div>
+
+    <!-- 탭 콘텐츠 패널 -->
+    <div class="tab-content mx-auto" style="max-width: 1000px;">
+        
+        <!-- [탭 1] 계정 관리 -->
+        <div class="tab-pane fade" id="pane-account" th:classappend="${activeTab == null || activeTab == 'account'} ? 'show active'">
+            <div class="row g-4">
+                <!-- 닉네임 변경 폼 -->
+                <div class="col-md-6">
+                    <div class="soft-card p-4 h-100">
+                        <h5 class="fw-bold mb-3 text-dark">닉네임 변경</h5>
+                        
+                        <!-- 서버에서 전달받은 닉네임 성공/에러 메시지 영역 -->
+                        <div th:if="${nicknameError}" class="alert alert-danger py-2 px-3 small fw-bold mb-3 border-0" style="background-color: #fee2e2; color: #b91c1c;" th:text="${nicknameError}"></div>
+                        <div th:if="${nicknameSuccess}" class="alert alert-success py-2 px-3 small fw-bold mb-3 border-0" style="background-color: #dcfce7; color: #16a34a;" th:text="${nicknameSuccess}"></div>
+
+                        <!-- onsubmit 이벤트로 팝업 재확인을 받습니다. -->
+                        <form th:action="@{/user/update/nickname}" method="post" onsubmit="return confirm('정말 닉네임을 변경하시겠습니까?');">
+                            <div class="mb-3">
+                                <label class="form-label small fw-bold text-secondary">새 닉네임</label>
+                                <input type="text" name="newNickname" class="form-control rounded-pill bg-light border-0 px-3 py-2 fw-semibold" placeholder="변경할 닉네임 입력" required>
+                            </div>
+                            <button type="submit" class="btn btn-sky-outline btn-sm w-100 py-2 fw-bold">닉네임 저장</button>
+                        </form>
+                    </div>
+                </div>
+                
+                <!-- 비밀번호 변경 폼 -->
+                <div class="col-md-6">
+                    <div class="soft-card p-4 h-100">
+                        <h5 class="fw-bold mb-3 text-dark">비밀번호 변경</h5>
+
+                        <!-- 서버에서 전달받은 비밀번호 성공/에러 메시지 영역 -->
+                        <div th:if="${passwordError}" class="alert alert-danger py-2 px-3 small fw-bold mb-3 border-0" style="background-color: #fee2e2; color: #b91c1c;" th:text="${passwordError}"></div>
+                        <div th:if="${passwordSuccess}" class="alert alert-success py-2 px-3 small fw-bold mb-3 border-0" style="background-color: #dcfce7; color: #16a34a;" th:text="${passwordSuccess}"></div>
+
+                        <form th:action="@{/user/update/password}" method="post" onsubmit="return confirm('비밀번호를 변경하시겠습니까?');">
+                            <div class="mb-3">
+                                <label class="form-label small fw-bold text-secondary">현재 비밀번호</label>
+                                <input type="password" name="oldPassword" class="form-control rounded-pill bg-light border-0 px-3 py-2 fw-semibold" placeholder="현재 비밀번호 확인" required>
+                            </div>
+                            <div class="mb-3">
+                                <label class="form-label small fw-bold text-secondary">새 비밀번호</label>
+                                <input type="password" name="newPassword" class="form-control rounded-pill bg-light border-0 px-3 py-2 fw-semibold" placeholder="새 비밀번호 입력" required>
+                            </div>
+                            <button type="submit" class="btn btn-sky-outline btn-sm w-100 py-2 fw-bold">비밀번호 변경</button>
+                        </form>
+                    </div>
+                </div>
+
+                <!-- 회원 탈퇴 (Danger Zone) -->
+                <div class="col-12 mt-4">
+                    <div class="p-4 rounded-3 border" style="background-color: #fff1f2; border-color: #fecdd3 !important;">
+                        <h5 class="fw-bold mb-2" style="color: #be123c;">계정 탈퇴 (Danger Zone)</h5>
+                        <p class="small text-muted mb-3">탈퇴 시 작성한 모든 퀴즈 데이터와 계정 정보가 영구적으로 삭제되며 복구할 수 없습니다.</p>
+                        <form th:action="@{/user/delete}" method="post" onsubmit="return confirm('정말 계정을 탈퇴하시겠습니까? 삭제된 정보는 복구할 수 없습니다.');">
+                            <button type="submit" class="btn btn-sm py-2 px-4 fw-bold text-white rounded-pill border-0" style="background-color: #e11d48;">회원 탈퇴 진행하기</button>
+                        </form>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- [탭 2] 퀴즈 관리 -->
+        <div class="tab-pane fade" id="pane-quizzes" th:classappend="${activeTab == 'quizzes'} ? 'show active'">
+            
+            <!-- 추가된 '나만의 퀴즈 생성' 버튼 -->
+            <div class="mb-4 text-start">
+                <a th:href="@{/quiz/create}" class="text-decoration-none d-inline-block">
+                    <div class="d-flex align-items-center px-4 py-2 rounded-pill" style="background-color: #f0f9ff; border: 2px dashed #7dd3fc; color: #0284c7;">
+                        <span class="fw-bold fs-5 me-2" style="line-height: 1; position: relative; top: -2px;">+</span>
+                        <span class="fw-bold" style="font-size: 0.95rem; letter-spacing: -0.5px;">나만의 퀴즈 생성</span>
+                    </div>
+                </a>
+            </div>
+
+            <div class="d-flex justify-content-between align-items-end mb-3">
+                <form th:action="@{/user/mypage}" method="get" class="d-flex w-50 m-0">
+                    <input type="hidden" name="tab" value="quizzes">
+                    <div class="input-group input-group-sm">
+                        <input type="text" name="quizKw" th:value="${quizKw}" class="form-control bg-white border px-3" placeholder="내 퀴즈 검색..." style="box-shadow: none;">
+                        <button class="btn btn-secondary px-3" type="submit">검색</button>
+                    </div>
+                </form>
+                <button type="button" class="btn btn-danger btn-sm fw-bold px-3" onclick="submitMultiDelete('form-quiz-delete')">선택 삭제</button>
+            </div>
+
+            <form id="form-quiz-delete" th:action="@{/quiz/deleteMulti}" method="post">
+                <div class="table-responsive soft-card bg-white p-0" style="border: none !important;">
+                    <table class="table table-hover align-middle mb-0 text-center">
+                        <thead>
+                            <tr class="table-sky-header fw-bold">
+                                <th scope="col" class="py-3" style="width: 5%">
+                                    <input class="form-check-input check-all-quiz" type="checkbox" onclick="toggleAllCheckboxes('quiz-check', this)">
+                                </th>
+                                <th scope="col" class="py-3" style="width: 15%">유형</th>
+                                <th scope="col" class="py-3 text-start" style="width: 50%">문제 내용</th>
+                                <th scope="col" class="py-3" style="width: 15%">작성일</th>
+                                <th scope="col" class="py-3" style="width: 15%">관리</th>
+                            </tr>
+                        </thead>
+                        <tbody class="text-dark" style="font-size: 0.9rem;">
+                            <!-- 컨트롤러에서 넘겨받은 페이징 객체(quizPage)가 있다고 가정하고 렌더링 -->
+							<tr th:each="quiz : ${quizPage?.content}" th:classappend="${quiz.hidden} ? 'table-secondary opacity-75' : ''">
+							    <td class="py-3">
+							        <input class="form-check-input quiz-check" type="checkbox" name="quizIds" th:value="${quiz.id}">
+							    </td>
+							    <td class="py-3">
+							        <span th:if="${quiz.class.simpleName == 'ShortAnswerQuiz'}" class="badge badge-short-soft px-2 py-1">주관식</span>
+							        <span th:if="${quiz.class.simpleName == 'MultipleChoiceQuiz'}" class="badge badge-multiple-soft px-2 py-1">선택형</span>
+							        <span th:if="${quiz.class.simpleName == 'OxQuiz'}" class="badge badge-ox-soft px-2 py-1">O / X</span>
+							        <!-- 숨김 배지 추가 -->
+							        <span th:if="${quiz.hidden}" class="badge bg-secondary ms-1 px-2 py-1" style="font-size:0.7rem;">숨김</span>
+							    </td>
+							    <td class="py-3 text-start">
+							        <div class="fw-semibold text-truncate" style="max-width: 300px;" th:text="${quiz.content}">...</div>
+							    </td>
+                                <td class="py-3 text-secondary small" th:text="${#temporals.format(quiz.createDate, 'yyyy-MM-dd')}">2026-05-31</td>
+                                <td class="py-3">
+                                    <a th:href="@{|/quiz/edit/${quiz.id}|}" class="btn btn-outline-secondary btn-sm py-1 px-2" style="font-size: 0.8rem;">수정</a>
+                                </td>
+                            </tr>
+                            <tr th:if="${quizPage == null or quizPage.isEmpty()}">
+                                <td colspan="5" class="py-5 text-muted">등록된 단일 퀴즈가 없습니다.</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </form>
+
+            <!-- 퀴즈 페이징 처리 -->
+            <nav th:if="${quizPage != null and !quizPage.isEmpty()}" class="mt-4">
+                <ul class="pagination pagination-sm justify-content-center">
+                    <li class="page-item" th:classappend="${!quizPage.hasPrevious} ? 'disabled'">
+                        <a class="page-link text-secondary" th:href="@{|/user/mypage?quizPage=${quizPage.number - 1}&tab=quizzes&quizKw=${quizKw != null ? quizKw : ''}|}">이전</a>
+                    </li>
+                    <li class="page-item" th:each="page : ${#numbers.sequence(0, quizPage.totalPages - 1)}"
+                        th:if="${page >= quizPage.number - 2 and page <= quizPage.number + 2}"
+                        th:classappend="${page == quizPage.number} ? 'active'">
+                        <a class="page-link" th:href="@{|/user/mypage?quizPage=${page}&tab=quizzes&quizKw=${quizKw != null ? quizKw : ''}|}" th:text="${page + 1}">1</a>
+                    </li>
+                    <li class="page-item" th:classappend="${!quizPage.hasNext} ? 'disabled'">
+                        <a class="page-link text-secondary" th:href="@{|/user/mypage?quizPage=${quizPage.number + 1}&tab=quizzes&quizKw=${quizKw != null ? quizKw : ''}|}">다음</a>
+                    </li>
+                </ul>
+            </nav>
+        </div>
+
+        <!-- [탭 3] 퀴즈 세트 관리 -->
+        <div class="tab-pane fade" id="pane-quizlists" th:classappend="${activeTab == 'quizlists'} ? 'show active'">
+            
+            <!-- 추가된 '나만의 퀴즈 세트 생성' 버튼 -->
+            <div class="mb-4 text-start">
+                <a th:href="@{/quizlist/create}" class="text-decoration-none d-inline-block">
+                    <div class="d-flex align-items-center px-4 py-2 rounded-pill" style="background-color: #f0f9ff; border: 2px dashed #7dd3fc; color: #0284c7;">
+                        <span class="fw-bold fs-5 me-2" style="line-height: 1; position: relative; top: -2px;">+</span>
+                        <span class="fw-bold" style="font-size: 0.95rem; letter-spacing: -0.5px;">나만의 퀴즈 세트 생성</span>
+                    </div>
+                </a>
+            </div>
+
+            <div class="d-flex justify-content-between align-items-end mb-3">
+                <form th:action="@{/user/mypage}" method="get" class="d-flex w-50 m-0">
+                    <input type="hidden" name="tab" value="quizlists">
+                    <div class="input-group input-group-sm">
+                        <input type="text" name="listKw" th:value="${listKw}" class="form-control bg-white border px-3" placeholder="내 퀴즈 세트 검색..." style="box-shadow: none;">
+                        <button class="btn btn-secondary px-3" type="submit">검색</button>
+                    </div>
+                </form>
+                <button type="button" class="btn btn-danger btn-sm fw-bold px-3" onclick="submitMultiDelete('form-quizlist-delete')">선택 삭제</button>
+            </div>
+
+            <form id="form-quizlist-delete" th:action="@{/quizlist/deleteMulti}" method="post">
+                <div class="table-responsive soft-card bg-white p-0" style="border: none !important;">
+                    <table class="table table-hover align-middle mb-0 text-center">
+                        <thead>
+                            <tr class="table-sky-header fw-bold">
+                                <th scope="col" class="py-3" style="width: 5%">
+                                    <input class="form-check-input check-all-list" type="checkbox" onclick="toggleAllCheckboxes('list-check', this)">
+                                </th>
+                                <th scope="col" class="py-3 text-start" style="width: 40%">세트 제목</th>
+                                <th scope="col" class="py-3" style="width: 15%">문항 수</th>
+                                <th scope="col" class="py-3" style="width: 20%">작성일</th>
+                                <th scope="col" class="py-3" style="width: 20%">관리</th>
+                            </tr>
+                        </thead>
+                        <tbody class="text-dark" style="font-size: 0.9rem;">
+                            <!-- 컨트롤러에서 넘겨받은 페이징 객체(listPage)가 있다고 가정하고 렌더링 -->
+							<tr th:each="list : ${listPage?.content}" th:classappend="${list.hidden} ? 'table-secondary opacity-75' : ''">
+							    <td class="py-3">
+							        <input class="form-check-input list-check" type="checkbox" name="listIds" th:value="${list.id}">
+							    </td>
+							    <td class="py-3 text-start">
+							        <a th:href="..." class="text-decoration-none fw-bold text-dark text-truncate d-inline-block" style="max-width: 250px;" th:text="${list.title}">제목입니다</a>
+							        <!-- 숨김 배지 추가 -->
+							        <span th:if="${list.hidden}" class="badge bg-secondary ms-2 px-2 py-1" style="font-size:0.7rem;">숨김</span>
+							    </td>
+							    <td class="py-3">
+							        <span class="badge bg-light text-secondary border fw-bold" th:text="|${#lists.size(list.items)}문항|">5문항</span>
+							    </td>
+                                <td class="py-3 text-secondary small" th:text="${#temporals.format(list.createDate, 'yyyy-MM-dd')}">2026-05-31</td>
+                                <td class="py-3">
+                                    <a th:href="@{|/quizlist/edit/${list.id}|}" class="btn btn-outline-secondary btn-sm py-1 px-2" style="font-size: 0.8rem;">수정</a>
+                                </td>
+                            </tr>
+                            <tr th:if="${listPage == null or listPage.isEmpty()}">
+                                <td colspan="5" class="py-5 text-muted">등록된 퀴즈 세트가 없습니다.</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </form>
+
+            <!-- 퀴즈 세트 페이징 처리 -->
+            <nav th:if="${listPage != null and !listPage.isEmpty()}" class="mt-4">
+                <ul class="pagination pagination-sm justify-content-center">
+                    <li class="page-item" th:classappend="${!listPage.hasPrevious} ? 'disabled'">
+                        <a class="page-link text-secondary" th:href="@{|/user/mypage?listPage=${listPage.number - 1}&tab=quizlists&listKw=${listKw != null ? listKw : ''}|}">이전</a>
+                    </li>
+                    <li class="page-item" th:each="page : ${#numbers.sequence(0, listPage.totalPages - 1)}"
+                        th:if="${page >= listPage.number - 2 and page <= listPage.number + 2}"
+                        th:classappend="${page == listPage.number} ? 'active'">
+                        <a class="page-link" th:href="@{|/user/mypage?listPage=${page}&tab=quizlists&listKw=${listKw != null ? listKw : ''}|}" th:text="${page + 1}">1</a>
+                    </li>
+                    <li class="page-item" th:classappend="${!listPage.hasNext} ? 'disabled'">
+                        <a class="page-link text-secondary" th:href="@{|/user/mypage?listPage=${listPage.number + 1}&tab=quizlists&listKw=${listKw != null ? listKw : ''}|}">다음</a>
+                    </li>
+                </ul>
+            </nav>
+        </div>
+
+    </div>
+</div>
+
+<script layout:fragment="script" type="text/javascript">
+    // 마이페이지 탭 전환 스크립트
+    function triggerMyPageTab(tabName) {
+        // 탭 버튼 비활성화
+        document.querySelectorAll('#myPageTab .nav-link').forEach(btn => btn.classList.remove('active'));
+        // 탭 패널 숨김
+        document.querySelectorAll('.tab-content .tab-pane').forEach(pane => pane.classList.remove('show', 'active'));
+
+        // 클릭된 탭 활성화
+        document.getElementById('tab-' + tabName).classList.add('active');
+        document.getElementById('pane-' + tabName).classList.add('show', 'active');
+    }
+
+    // 최상단 체크박스 클릭 시 하위 체크박스 전체 선택/해제 로직
+    function toggleAllCheckboxes(targetClassName, headerCheckbox) {
+        const checkboxes = document.querySelectorAll('.' + targetClassName);
+        checkboxes.forEach(cb => {
+            cb.checked = headerCheckbox.checked;
+        });
+    }
+
+    // 선택 다중 삭제 버튼 제출 처리
+    function submitMultiDelete(formId) {
+        const form = document.getElementById(formId);
+        // 체크된 항목이 있는지 검사 (헤더 체크박스 제외)
+        const checkedCount = form.querySelectorAll('input[type="checkbox"]:not(.check-all-quiz):not(.check-all-list):checked').length;
+        
+        if (checkedCount === 0) {
+            alert('삭제할 항목을 1개 이상 선택해 주세요.');
+            return;
+        }
+
+        if (confirm(`선택하신 ${checkedCount}개의 항목을 정말 삭제하시겠습니까?`)) {
+            form.submit();
+        }
+    }
+</script>
+</html>

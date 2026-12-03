@@ -1,0 +1,109 @@
+<html layout:decorate="~{layout}">
+<div layout:fragment="content" class="container d-flex flex-column align-items-center my-5">
+    
+    <div class="bg-white rounded-3 p-4 soft-card mb-4" style="max-width: 700px; width: 100%;">
+        
+        <!-- 결과 배너 영역 -->
+        <div th:if="${attempt != null}" class="text-center p-4 rounded-3 mb-4" th:classappend="${attempt.isCorrect ? 'bg-success bg-opacity-10' : 'bg-danger bg-opacity-10'}">
+            <h2 class="fw-bold mb-2" th:classappend="${attempt.isCorrect ? 'text-success' : 'text-danger'}">
+                <span th:if="${attempt.isCorrect}">정답입니다!</span>
+                <span th:if="${!attempt.isCorrect}">아쉽네요. 오답입니다!</span>
+            </h2>
+            <p class="text-secondary fw-semibold m-0" th:if="${attempt.isCorrect}">멋진 실력이네요! 다른 퀴즈도 도전해 보세요.</p>
+            <p class="text-secondary fw-semibold m-0" th:if="${!attempt.isCorrect}">포기하지 마세요! 다시 도전하면 맞출 수 있어요.</p>
+        </div>
+
+        <!-- 퀴즈 문제 다시 보여주기 -->
+        <div class="mb-4">
+            <h5 class="fw-bold text-dark mb-4">Q. <span th:text="${quiz.content}">문제 내용</span></h5>
+            
+            <!-- 사용자가 입력한 답 노출 -->
+            <div th:if="${attempt != null}" class="p-3 bg-white rounded-3 border mb-2" style="border-color: #e2e8f0 !important;">
+                <span class="text-secondary fw-bold small me-2">내가 제출한 답:</span>
+                <span class="fs-6 fw-bold" th:classappend="${attempt.isCorrect ? 'text-success' : 'text-danger'}" th:if="${quiz.class.simpleName == 'MultipleChoiceQuiz'}" th:text="${quiz.options[T(java.lang.Integer).parseInt(attempt.submittedAnswer)]}">객관식 제출답</span>
+                <span class="fs-6 fw-bold" th:classappend="${attempt.isCorrect ? 'text-success' : 'text-danger'}" th:if="${quiz.class.simpleName == 'ShortAnswerQuiz'}" th:text="${attempt.submittedAnswer}">주관식 제출답</span>
+                <span class="fs-6 fw-bold" th:classappend="${attempt.isCorrect ? 'text-success' : 'text-danger'}" th:if="${quiz.class.simpleName == 'OxQuiz'}" th:text="${attempt.submittedAnswer == 'true' ? 'O' : 'X'}">O/X 제출답</span>
+            </div>
+
+            <!-- 진짜 정답 노출 -->
+            <div class="p-3 bg-light rounded-3 border border-light">
+                <span class="text-secondary fw-bold small me-2">정답:</span>
+                <span class="fs-6 fw-bold text-primary" th:if="${quiz.class.simpleName == 'MultipleChoiceQuiz'}" th:text="${quiz.options[quiz.correctOptionIndex]}">객관식 정답</span>
+                <span class="fs-6 fw-bold text-primary" th:if="${quiz.class.simpleName == 'ShortAnswerQuiz'}" th:text="${#strings.listJoin(quiz.correctAnswers, ', ')}">주관식 정답</span>
+                <span class="fs-6 fw-bold text-primary" th:if="${quiz.class.simpleName == 'OxQuiz'}" th:text="${quiz.isTrue ? 'O' : 'X'}">O/X 정답</span>
+            </div>
+        </div>
+
+        <!-- 정답 통계 영역 -->
+        <div class="d-flex justify-content-center align-items-center border-top pt-4">
+            <div class="text-muted small fw-bold">
+                해당 문제의 정답률: <span class="text-primary fs-5 ms-1" th:text="|${#numbers.formatDecimal(correctRate, 1, 1)}%|">0.0%</span>
+            </div>
+        </div>
+
+        <div class="mt-4 text-center">
+            <a th:href="@{/}" class="btn btn-sky-outline px-4 fw-bold rounded-pill">다른 퀴즈 풀러가기</a>
+        </div>
+    </div>
+
+    <!-- 댓글 영역 -->
+    <div class="bg-white rounded-3 p-4 soft-card" style="max-width: 700px; width: 100%;">
+        <h6 class="fw-bold text-dark mb-4">댓글 <span class="text-primary ms-1" th:text="${commentPaging.totalElements}">0</span></h6>
+        
+        <form th:action="@{|/comment/quiz/create/${quiz.id}|}" method="post" class="mb-4" sec:authorize="isAuthenticated()">
+            <input type="hidden" name="attemptId" th:value="${attemptId}" />
+            
+            <div class="d-flex align-items-stretch gap-2">
+                <textarea name="content" class="form-control rounded-3 bg-light border-light fw-semibold p-3" rows="2" placeholder="퀴즈에 대한 의견을 남겨주세요." style="font-size: 0.9rem; resize: none; box-shadow: none;" required></textarea>
+                <button class="btn btn-sky-primary rounded-3 px-4 fw-bold flex-shrink-0" type="submit" style="white-space: nowrap;">등록</button>
+            </div>
+        </form>
+
+        <div class="alert bg-light border-light text-center mb-4 py-3 rounded-3" sec:authorize="isAnonymous()">
+            <span class="text-secondary fw-bold small">로그인 후 댓글을 남길 수 있습니다.</span>
+            <a th:href="@{/user/signin}" class="btn btn-sm btn-sky-outline ms-2 px-3 py-1 rounded-pill" style="font-size: 0.8rem;">로그인</a>
+        </div>
+
+        <div th:if="${commentPaging.isEmpty()}" class="text-center py-5">
+            <div class="text-muted small fw-bold mb-2">아직 등록된 댓글이 없습니다.</div>
+            <div class="text-muted small">가장 먼저 댓글을 남겨보세요!</div>
+        </div>
+
+        <div th:if="${!commentPaging.isEmpty()}">
+            <div class="border-bottom border-light pb-3 mb-3" th:each="comment : ${commentPaging}">
+                <div class="d-flex justify-content-between align-items-center mb-2">
+                    <span class="fw-bold text-dark" style="font-size: 0.95rem;" th:text="${comment.author.nickname}">작성자</span>
+                    <div class="d-flex align-items-center gap-2">
+                        <span class="text-muted small" th:text="${#temporals.format(comment.createDate, 'yyyy-MM-dd HH:mm')}">2026-06-03 12:34</span>
+                        
+                        <form th:action="@{|/comment/delete/${comment.id}|}" method="post" sec:authorize="isAuthenticated()" th:if="${comment.author.userid == #authentication.name}" style="margin: 0;">
+                            <input type="hidden" name="returnUrl" th:value="|/quiz/result/${quiz.id}|" />
+                            <input type="hidden" name="attemptId" th:value="${attemptId}" />
+                            <button type="submit" class="btn btn-sm btn-outline-danger py-0 px-2" style="font-size: 0.75rem;" onclick="return confirm('댓글을 삭제하시겠습니까?');">삭제</button>
+                        </form>
+                    </div>
+                </div>
+                <p class="text-secondary m-0" style="font-size: 0.9rem; line-height: 1.5; white-space: pre-wrap;" th:text="${comment.content}">댓글 내용입니다.</p>
+            </div>
+
+            <!-- 페이징 컴포넌트 -->
+            <nav th:if="${commentPaging.totalPages > 1}" class="mt-4">
+                <ul class="pagination pagination-sm justify-content-center mb-0">
+                    <li class="page-item" th:classappend="${!commentPaging.hasPrevious()} ? 'disabled'">
+                        <a class="page-link text-secondary" th:href="@{|/quiz/result/${quiz.id}?commentPage=${commentPaging.number - 1}&attemptId=${attemptId}|}">이전</a>
+                    </li>
+                    <li class="page-item" th:each="page : ${#numbers.sequence(0, commentPaging.totalPages - 1)}"
+                        th:if="${page >= commentPaging.number - 2 and page <= commentPaging.number + 2}"
+                        th:classappend="${page == commentPaging.number} ? 'active'">
+                        <a class="page-link" th:href="@{|/quiz/result/${quiz.id}?commentPage=${page}&attemptId=${attemptId}|}" th:text="${page + 1}">1</a>
+                    </li>
+                    <li class="page-item" th:classappend="${!commentPaging.hasNext()} ? 'disabled'">
+                        <a class="page-link text-secondary" th:href="@{|/quiz/result/${quiz.id}?commentPage=${commentPaging.number + 1}&attemptId=${attemptId}|}">다음</a>
+                    </li>
+                </ul>
+            </nav>
+        </div>
+    </div>
+
+</div>
+</html>

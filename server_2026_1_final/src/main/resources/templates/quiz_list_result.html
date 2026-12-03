@@ -1,0 +1,139 @@
+<html layout:decorate="~{layout}">
+<div layout:fragment="content" class="container d-flex flex-column align-items-center my-5">
+
+    <div class="bg-white rounded-3 p-5 soft-card text-center shadow-sm" style="max-width: 600px; width: 100%;">
+        
+        <div class="mb-4">
+            <span class="badge bg-primary bg-opacity-10 text-primary border border-primary px-3 py-2 rounded-pill fw-bold mb-3">퀴즈 세트 완료</span>
+            <h2 class="fw-bold text-dark mb-1" th:text="${quizList.title}">퀴즈 세트 제목</h2>
+            <p class="text-secondary small">수고하셨습니다! 세트의 모든 퀴즈를 풀었습니다.</p>
+        </div>
+
+        <!-- DB 연동 상위 N% (소수점 1자리) -->
+        <div class="py-5 my-4 rounded-4" style="background: linear-gradient(135deg, #f0f9ff 0%, #e0f2fe 100%); border: 1px solid #bae6fd;">
+            <div class="text-secondary fw-bold mb-2">현재 세트 도전자 중 나의 순위는?</div>
+            <div class="display-3 fw-bold" style="color: var(--sky-primary); letter-spacing: -2px;">
+                상위 <span th:text="${#numbers.formatDecimal(topPercent, 1, 1)}">1.0</span><span class="fs-2 ms-1">%</span>
+            </div>
+        </div>
+
+        <!-- 부가 통계 (정답률, 맞춘 개수) -->
+        <div class="d-flex justify-content-center gap-5 text-center border-top pt-4 mb-2 mt-4">
+            <div>
+                <div class="text-muted small fw-bold mb-1">나의 정답률</div>
+                <div class="fs-5 fw-bold text-secondary" th:text="|${#numbers.formatDecimal(score, 1, 1)}%|">0.0%</div>
+            </div>
+            <div style="border-left: 2px dashed #e2e8f0;"></div>
+            <div>
+                <div class="text-muted small fw-bold mb-1">맞춘 문제</div>
+                <div class="fs-5 fw-bold text-secondary">
+                    <span th:text="${correct}">0</span> 
+                    <span class="small text-muted ms-1" th:text="|/ ${total} 개|">/ 0 개</span>
+                </div>
+            </div>
+        </div>
+
+        <div class="mt-5 d-grid gap-3">
+            <a th:href="@{|/quizlist/detail/${quizList.id}|}" class="btn btn-sky-outline btn-lg fw-bold rounded-pill">세트 상세 페이지로 돌아가기</a>
+            <button type="button" onclick="goToMainList()" class="btn btn-light btn-lg fw-bold text-secondary rounded-pill border">메인 화면으로 가기</button>
+        </div>
+        
+    </div>
+
+    <!-- 댓글 영역 -->
+    <div class="bg-white rounded-3 p-4 soft-card mt-4 shadow-sm" style="max-width: 600px; width: 100%;">
+        <!-- 컨트롤러 수정 전후를 모두 대비한 안전한 렌더링 -->
+        <h6 class="fw-bold text-dark mb-4">댓글 <span class="text-primary ms-1" th:text="${commentPaging != null ? commentPaging.totalElements : #lists.size(quizList.comments)}">0</span></h6>
+        
+        <form th:action="@{|/comment/quizlist/create/${quizList.id}|}" method="post" class="mb-4" sec:authorize="isAuthenticated()">
+            <input type="hidden" name="listAttemptId" th:value="${listAttemptId}" />
+            
+            <div class="d-flex align-items-stretch gap-2">
+                <textarea name="content" class="form-control rounded-3 bg-light border-light fw-semibold p-3" rows="2" placeholder="퀴즈 세트에 대한 의견을 남겨주세요." style="font-size: 0.9rem; resize: none; box-shadow: none;" required></textarea>
+                <button class="btn btn-sky-primary rounded-3 px-4 fw-bold flex-shrink-0" type="submit" style="white-space: nowrap;">등록</button>
+            </div>
+        </form>
+
+        <div class="alert bg-light border-light text-center mb-4 py-3 rounded-3" sec:authorize="isAnonymous()">
+            <span class="text-secondary fw-bold small">로그인 후 댓글을 남길 수 있습니다.</span>
+            <a th:href="@{/user/signin}" class="btn btn-sm btn-sky-outline ms-2 px-3 py-1 rounded-pill" style="font-size: 0.8rem;">로그인</a>
+        </div>
+
+        <!-- 1. 컨트롤러에 페이징을 완벽히 적용했을 때 (commentPaging 사용) -->
+        <th:block th:if="${commentPaging != null}">
+            <div th:if="${commentPaging.isEmpty()}" class="text-center py-5">
+                <div class="text-muted small fw-bold mb-2">아직 등록된 댓글이 없습니다.</div>
+                <div class="text-muted small">가장 먼저 댓글을 남겨보세요!</div>
+            </div>
+
+            <div th:if="${!commentPaging.isEmpty()}">
+                <div class="border-bottom border-light pb-3 mb-3" th:each="comment : ${commentPaging}">
+                    <div class="d-flex justify-content-between align-items-center mb-2">
+                        <span class="fw-bold text-dark" style="font-size: 0.95rem;" th:text="${comment.author.nickname}">작성자</span>
+                        <div class="d-flex align-items-center gap-2">
+                            <span class="text-muted small" th:text="${#temporals.format(comment.createDate, 'yyyy-MM-dd HH:mm')}">2026-06-03 12:34</span>
+                            
+                            <form th:action="@{|/comment/delete/${comment.id}|}" method="post" sec:authorize="isAuthenticated()" th:if="${comment.author.userid == #authentication.name}" style="margin: 0;">
+                                <input type="hidden" name="returnUrl" th:value="|/quizlist/result/${quizList.id}|" />
+                                <input type="hidden" name="listAttemptId" th:value="${listAttemptId}" />
+                                <button type="submit" class="btn btn-sm btn-outline-danger py-0 px-2" style="font-size: 0.75rem;" onclick="return confirm('댓글을 삭제하시겠습니까?');">삭제</button>
+                            </form>
+                        </div>
+                    </div>
+                    <p class="text-secondary m-0" style="font-size: 0.9rem; line-height: 1.5; white-space: pre-wrap;" th:text="${comment.content}">댓글 내용입니다.</p>
+                </div>
+                
+                <!-- 페이징 컴포넌트 -->
+                <nav th:if="${commentPaging.totalPages > 1}" class="mt-4">
+                    <ul class="pagination pagination-sm justify-content-center mb-0">
+                        <li class="page-item" th:classappend="${!commentPaging.hasPrevious()} ? 'disabled'">
+                            <a class="page-link text-secondary" th:href="@{|/quizlist/result/${quizList.id}?commentPage=${commentPaging.number - 1}&listAttemptId=${listAttemptId}|}">이전</a>
+                        </li>
+                        <li class="page-item" th:each="page : ${#numbers.sequence(0, commentPaging.totalPages - 1)}"
+                            th:if="${page >= commentPaging.number - 2 and page <= commentPaging.number + 2}"
+                            th:classappend="${page == commentPaging.number} ? 'active'">
+                            <a class="page-link" th:href="@{|/quizlist/result/${quizList.id}?commentPage=${page}&listAttemptId=${listAttemptId}|}" th:text="${page + 1}">1</a>
+                        </li>
+                        <li class="page-item" th:classappend="${!commentPaging.hasNext()} ? 'disabled'">
+                            <a class="page-link text-secondary" th:href="@{|/quizlist/result/${quizList.id}?commentPage=${commentPaging.number + 1}&listAttemptId=${listAttemptId}|}">다음</a>
+                        </li>
+                    </ul>
+                </nav>
+            </div>
+        </th:block>
+
+        <!-- 2. 컨트롤러 수정 전 (임시 방어용 기존 렌더링) -->
+        <th:block th:if="${commentPaging == null}">
+            <div th:if="${quizList.comments == null or #lists.isEmpty(quizList.comments)}" class="text-center py-5">
+                <div class="text-muted small fw-bold mb-2">아직 등록된 댓글이 없습니다.</div>
+                <div class="text-muted small">가장 먼저 댓글을 남겨보세요!</div>
+            </div>
+            <div th:if="${quizList.comments != null and !#lists.isEmpty(quizList.comments)}">
+                <div class="border-bottom border-light pb-3 mb-3" th:each="comment : ${quizList.comments}">
+                    <div class="d-flex justify-content-between align-items-center mb-2">
+                        <span class="fw-bold text-dark" style="font-size: 0.95rem;" th:text="${comment.author.nickname}">작성자</span>
+                        <div class="d-flex align-items-center gap-2">
+                            <span class="text-muted small" th:text="${#temporals.format(comment.createDate, 'yyyy-MM-dd HH:mm')}">2026-06-03 12:34</span>
+                            <form th:action="@{|/comment/delete/${comment.id}|}" method="post" sec:authorize="isAuthenticated()" th:if="${comment.author.userid == #authentication.name}" style="margin: 0;">
+                                <input type="hidden" name="returnUrl" th:value="|/quizlist/result/${quizList.id}|" />
+                                <input type="hidden" name="listAttemptId" th:value="${listAttemptId}" />
+                                <button type="submit" class="btn btn-sm btn-outline-danger py-0 px-2" style="font-size: 0.75rem;" onclick="return confirm('댓글을 삭제하시겠습니까?');">삭제</button>
+                            </form>
+                        </div>
+                    </div>
+                    <p class="text-secondary m-0" style="font-size: 0.9rem; line-height: 1.5; white-space: pre-wrap;" th:text="${comment.content}">댓글 내용입니다.</p>
+                </div>
+            </div>
+        </th:block>
+        
+    </div>
+</div>
+
+<script layout:fragment="script" type="text/javascript">
+    function goToMainList() {
+        const savedKw = sessionStorage.getItem('search_kw') || '';
+        const savedTab = sessionStorage.getItem('active_tab') || 'lists';
+        window.location.href = `/?tab=${savedTab}&kw=${encodeURIComponent(savedKw)}`;
+    }
+</script>
+</html>

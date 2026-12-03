@@ -1,0 +1,148 @@
+<!doctype html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org" xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
+    <!-- Bootstrap 5 CSS 사용 -->
+    <link rel="stylesheet" type="text/css" th:href="@{/bootstrap.min.css}">
+    <link rel="stylesheet" type="text/css" th:href="@{/style.css}">
+    <!-- 사이트 명 변경: 뭐였더라? - Mwoyeotdeora -->
+    <title>뭐였더라? - Mwoyeotdeora</title>
+    
+    <!-- 부드러운 스카이블루 계열의 미니멀 스타일링 -->
+    <style>
+        :root {
+            --sky-primary: #0ea5e9;       /* 메인 하늘색 */
+            --sky-hover: #0284c7;         /* 마우스 호버 하늘색 */
+            --sky-light: #f0f9ff;         /* 매우 밝은 하늘색 배경 */
+            --sky-border: #e0f2fe;        /* 연한 하늘색 선 */
+            --slate-text: #334155;        /* 본문 부드러운 다크 그레이 */
+            --slate-muted: #64748b;       /* 보조 설명용 텍스트 */
+            --bg-gray: #f8fafc;           /* 화면 기본 미색 배경 */
+        }
+
+        body {
+            background-color: var(--bg-gray) !important;
+            color: var(--slate-text) !important;
+            font-family: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
+        }
+
+        /* 네비게이터 메뉴 점 생김 방지 방어코드 */
+        .navbar-menu-list, .navbar-menu-list li {
+            list-style: none !important;
+            list-style-type: none !important;
+            margin: 0 !important;
+            padding: 0 !important;
+        }
+
+        /* 둥근 캡슐 형태로 부드러운 인상을 주는 버튼 */
+        .btn-sky-primary {
+            background-color: var(--sky-primary) !important;
+            color: #ffffff !important;
+            border: none !important;
+            border-radius: 50px !important;
+            font-weight: 600 !important;
+            padding: 8px 18px !important;
+            font-size: 0.9rem !important;
+            transition: all 0.2s ease-in-out;
+            box-shadow: none !important;
+        }
+        .btn-sky-primary:hover {
+            background-color: var(--sky-hover) !important;
+            transform: translateY(-1px);
+        }
+
+        .btn-sky-outline {
+            background-color: #ffffff !important;
+            color: var(--sky-primary) !important;
+            border: 1px solid #bae6fd !important;
+            border-radius: 50px !important;
+            font-weight: 600 !important;
+            padding: 8px 18px !important;
+            font-size: 0.9rem !important;
+            transition: all 0.2s ease-in-out;
+            box-shadow: none !important;
+        }
+        .btn-sky-outline:hover {
+            background-color: var(--sky-light) !important;
+            border-color: var(--sky-primary) !important;
+        }
+
+        /* 탭 버튼 스타일 */
+        .nav-pills .nav-link {
+            color: var(--slate-muted) !important;
+            font-weight: 700;
+            border-radius: 30px !important;
+            padding: 8px 20px !important;
+            background: transparent;
+            transition: all 0.2s;
+            font-size: 0.95rem;
+        }
+        .nav-pills .nav-link.active {
+            background-color: var(--sky-primary) !important;
+            color: #ffffff !important;
+        }
+        .nav-pills .nav-link:hover:not(.active) {
+            background-color: var(--sky-light) !important;
+            color: var(--sky-primary) !important;
+        }
+
+        /* 미디어가 철저히 배제된 연한 하늘색 액센트 포인트 카드 */
+        .soft-card {
+            background-color: #ffffff;
+            border: 1px solid #e2e8f0 !important;
+            border-left: 5px solid var(--sky-primary) !important;
+            border-radius: 12px !important;
+            transition: all 0.22s ease-in-out;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.01) !important;
+        }
+        .soft-card:hover {
+            border-color: var(--sky-primary) !important;
+            background-color: var(--sky-light);
+            transform: translateY(-2px);
+            box-shadow: 0 8px 12px -3px rgba(14, 165, 233, 0.06) !important;
+        }
+
+        /* 테이블 헤더 스카이블루 정돈 */
+        .table-sky-header {
+            background-color: var(--sky-light) !important;
+            color: var(--sky-hover) !important;
+            border-bottom: 2px solid #e0f2fe !important;
+        }
+
+        /* 타입별 연한 파스텔 뱃지 */
+        .badge-short-soft { background-color: #fee2e2 !important; color: #ef4444 !important; border: none !important; }
+        .badge-multiple-soft { background-color: #fef3c7 !important; color: #d97706 !important; border: none !important; }
+        .badge-ox-soft { background-color: #dcfce7 !important; color: #16a34a !important; border: none !important; }
+        
+        /* 더미(미리보기) 배지 스타일 */
+        .badge-dummy {
+            background-color: #bae6fd !important;
+            color: #0369a1 !important;
+            font-weight: 800;
+            font-size: 0.72rem;
+            padding: 3px 6px;
+            border-radius: 4px;
+        }
+    </style>
+</head>
+<body class="d-flex flex-column min-vh-100">
+
+    <!-- 1. 상단 네비게이션 헤더 -->
+    <header th:replace="~{navbar :: navbarFragment}"></header>
+
+    <!-- 2. 메인 본문 콘텐츠 영역 -->
+    <main class="flex-grow-1 py-4">
+        <div layout:fragment="content"></div>
+    </main>
+
+    <!-- 3. 하단 푸터 영역 -->
+    <footer class="mt-auto py-3 bg-white border-top border-light">
+        <div th:insert="~{footer :: footerFragment}"></div>
+    </footer>
+
+    <!-- 자바스크립트 영역 -->
+    <th:block layout:fragment="script"></th:block>
+    <script th:src="@{/bootstrap.min.js}"></script>
+</body>
+</html>

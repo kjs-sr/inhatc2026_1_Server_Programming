@@ -1,0 +1,197 @@
+<html layout:decorate="~{layout}">
+<div layout:fragment="content" class="container">
+
+    <!-- 자체 UI 메시지 알림 바 -->
+    <div id="demoMessage" class="alert alert-info d-none rounded-pill text-center my-3 fw-bold border-0" 
+         style="background-color: var(--sky-light); color: var(--sky-primary);">
+    </div>
+
+    <!-- 부드러운 스카이블루 알약형(Pills) 형태의 깔끔한 탭 메뉴 -->
+    <div class="d-flex justify-content-center mb-4 mt-3">
+        <ul class="nav nav-pills bg-white p-1 rounded-pill" id="quizTab" role="tablist" style="border: 1px solid #e2e8f0;">
+            <li class="nav-item" role="presentation">
+                <button class="nav-link fw-bold" id="tab-lists" onclick="triggerSwitchTab('lists')"
+                        th:classappend="${activeTab == null || activeTab == 'lists'} ? 'active' : ''"
+                        type="button">
+                    퀴즈 세트
+                </button>
+            </li>
+            <li class="nav-item" role="presentation">
+                <button class="nav-link fw-bold" id="tab-quizzes" onclick="triggerSwitchTab('quizzes')"
+                        th:classappend="${activeTab == 'quizzes'} ? 'active' : ''"
+                        type="button">
+                    단일 퀴즈
+                </button>
+            </li>
+        </ul>
+    </div>
+
+    <!-- 탭 콘텐츠 패널 -->
+    <div class="tab-content">
+        
+        <!-- [탭 1] 퀴즈 세트 -->
+        <div class="tab-pane fade" id="pane-lists" 
+             th:classappend="${activeTab == null || activeTab == 'lists'} ? 'show active'">
+            
+            <div class="mb-4 text-start">
+                <a th:href="@{/quizlist/create}" class="text-decoration-none d-inline-block">
+                    <div class="d-flex align-items-center px-4 py-2 rounded-pill" style="background-color: #f0f9ff; border: 2px dashed #7dd3fc; color: #0284c7;">
+                        <span class="fw-bold fs-5 me-2" style="line-height: 1; position: relative; top: -2px;">+</span>
+                        <span class="fw-bold" style="font-size: 0.95rem; letter-spacing: -0.5px;">나만의 퀴즈 세트 생성</span>
+                    </div>
+                </a>
+            </div>
+
+            <!-- 데이터가 없을 때의 깔끔한 안내 문구 (검색어 여부에 따른 동적 렌더링) -->
+            <div th:if="${quizLists == null or #lists.isEmpty(quizLists)}" class="text-center py-5 bg-white soft-card">
+                <p th:if="${!#strings.isEmpty(kw)}" class="text-muted fw-semibold m-0" th:text="|'${kw}'(으)로 검색된 퀴즈 세트가 없습니다.|"></p>
+                <p th:if="${#strings.isEmpty(kw)}" class="text-muted fw-semibold m-0">아직 등록된 퀴즈 세트가 없습니다. 가장 먼저 퀴즈 세트를 만들어 공유해 보세요!</p>
+            </div>
+
+            <div th:if="${quizLists != null and !#lists.isEmpty(quizLists)}" class="row row-cols-1 row-cols-md-2 row-cols-lg-3 g-4">
+                <div class="col" th:each="quizList : ${quizLists}">
+                    <div class="card h-100 soft-card border-0">
+                        <div class="card-body d-flex flex-column justify-content-between p-4">
+                            <div>
+                                <h5 class="card-title fw-bold text-dark m-0" style="font-size:1.1rem;" th:text="${quizList.title}">자바 기초</h5>
+                                <p class="card-text text-secondary mt-2 mb-3" style="font-size: 0.85rem;" th:text="${quizList.description}">기초 개념 문제 은행</p>
+                                
+                                <div class="d-flex flex-wrap gap-1 mb-3" th:if="${!#strings.isEmpty(quizList.keyword)}">
+                                    <span class="keyword-tag" th:each="kw : ${#strings.arraySplit(quizList.keyword, ',')}" th:text="|# ${kw.trim()}|">#키워드</span>
+                                </div>
+                            </div>
+                            <div>
+                                <div class="d-flex justify-content-between align-items-center border-top pt-3 small fw-bold text-muted" style="border-top-color: #f1f5f9 !important;">
+                                    <span>출제자: <strong class="text-dark" th:text="${quizList.createBy != null ? quizList.createBy.nickname : '익명'}">출제자</strong></span>
+                                    <span style="color: var(--sky-primary)" th:text="|총 ${#lists.size(quizList.items)}문제|">5문제</span>
+                                </div>
+                                <a th:href="@{|/quizlist/detail/${quizList.id}|}" class="btn btn-sky-primary w-100 mt-3 btn-sm">시작하기</a>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- [탭 2] 단일 퀴즈 -->
+        <div class="tab-pane fade" id="pane-quizzes" 
+             th:classappend="${activeTab == 'quizzes'} ? 'show active'">
+            
+            <div class="mb-4 text-start">
+                <a th:href="@{/quiz/create}" class="text-decoration-none d-inline-block">
+                    <div class="d-flex align-items-center px-4 py-2 rounded-pill" style="background-color: #f0f9ff; border: 2px dashed #7dd3fc; color: #0284c7;">
+                        <span class="fw-bold fs-5 me-2" style="line-height: 1; position: relative; top: -2px;">+</span>
+                        <span class="fw-bold" style="font-size: 0.95rem; letter-spacing: -0.5px;">나만의 퀴즈 생성</span>
+                    </div>
+                </a>
+            </div>
+
+            <!-- 데이터가 없을 때의 깔끔한 안내 문구 (검색어 여부에 따른 동적 렌더링) -->
+            <div th:if="${quizzes == null or quizzes.isEmpty()}" class="text-center py-5 bg-white soft-card">
+                <p th:if="${!#strings.isEmpty(kw)}" class="text-muted fw-semibold m-0" th:text="|'${kw}'(으)로 검색된 퀴즈가 없습니다.|"></p>
+                <p th:if="${#strings.isEmpty(kw)}" class="text-muted fw-semibold m-0">아직 등록된 개별 퀴즈가 존재하지 않습니다. 첫 번째 퀴즈를 직접 출제해 보세요!</p>
+            </div>
+
+            <div th:if="${quizzes != null and !quizzes.isEmpty()}" class="table-responsive soft-card bg-white" style="border: none !important;">
+                <table class="table table-hover align-middle mb-0">
+                    <thead>
+                        <tr class="table-sky-header fw-bold">
+                            <th scope="col" class="py-3 px-4" style="width: 8%">번호</th>
+                            <th scope="col" class="py-3 px-3" style="width: 15%">유형</th>
+                            <th scope="col" class="py-3 px-3" style="width: 52%">문제 내용 / 키워드</th>
+                            <th scope="col" class="py-3 px-3" style="width: 15%">출제자</th>
+                            <th scope="col" class="py-3 px-3 text-center" style="width: 10%">도전</th>
+                        </tr>
+                    </thead>
+                    <tbody class="text-dark" style="font-size:0.9rem;">
+                        
+						<tr th:each="quiz, loop : ${quizzes}">
+						    <td class="py-3 px-4 fw-semibold text-secondary"
+						        th:text="${quizzes.number * quizzes.size + loop.count}">1</td>
+                            <td class="py-3 px-3">
+                                <span th:if="${quiz.class.simpleName == 'ShortAnswerQuiz'}" class="badge badge-short-soft px-2 py-1.5 rounded-3">주관식</span>
+                                <span th:if="${quiz.class.simpleName == 'MultipleChoiceQuiz'}" class="badge badge-multiple-soft px-2 py-1.5 rounded-3">선택형</span>
+                                <span th:if="${quiz.class.simpleName == 'OxQuiz'}" class="badge badge-ox-soft px-2 py-1.5 rounded-3">O / X</span>
+                            </td>
+                            <td class="py-3 px-3">
+                                <div class="fw-semibold text-truncate" style="max-width: 320px;" th:text="${quiz.content}">퀴즈 질문 내용</div>
+                                <div class="d-flex flex-wrap gap-1 mt-1" th:if="${!#strings.isEmpty(quiz.keyword)}">
+                                    <span class="keyword-tag" style="font-size: 0.7rem; padding: 1px 6px;" th:each="kw : ${#strings.arraySplit(quiz.keyword, ',')}" th:text="|# ${kw.trim()}|">#키워드</span>
+                                </div>
+                            </td>
+                            <td class="py-3 px-3 text-secondary" th:text="${quiz.createBy != null ? quiz.createBy.nickname : '익명'}">홍길동</td>
+                            <td class="py-3 px-3 text-center">
+                                <a th:href="@{|/quiz/solve/${quiz.id}|}" class="btn btn-sky-outline btn-sm py-1 px-3">GO</a>
+                            </td>
+                        </tr>
+
+                    </tbody>
+                </table>
+            </div>
+
+            <!-- 페이징 렌더링 블록 -->
+            <nav th:if="${quizzes != null and !quizzes.isEmpty() and quizzes.totalPages > 1}" class="mt-4">
+                <ul class="pagination pagination-sm justify-content-center mb-0">
+                    <li class="page-item" th:classappend="${!quizzes.hasPrevious()} ? 'disabled'">
+                        <a class="page-link text-secondary" th:href="@{|/?quizPage=${quizzes.number - 1}&tab=quizzes|}">이전</a>
+                    </li>
+                    <li class="page-item" th:each="page : ${#numbers.sequence(0, quizzes.totalPages - 1)}"
+                        th:if="${page >= quizzes.number - 2 and page <= quizzes.number + 2}"
+                        th:classappend="${page == quizzes.number} ? 'active'">
+                        <a class="page-link" th:href="@{|/?quizPage=${page}&tab=quizzes|}" th:text="${page + 1}">1</a>
+                    </li>
+                    <li class="page-item" th:classappend="${!quizzes.hasNext()} ? 'disabled'">
+                        <a class="page-link text-secondary" th:href="@{|/?quizPage=${quizzes.number + 1}&tab=quizzes|}">다음</a>
+                    </li>
+                </ul>
+            </nav>
+
+        </div>
+
+    </div>
+</div>
+
+<script layout:fragment="script" type="text/javascript">
+    function triggerSwitchTab(tabName) {
+        document.querySelectorAll('.nav-pills .nav-link').forEach(btn => {
+            btn.classList.remove('active');
+        });
+        
+        document.querySelectorAll('.tab-content .tab-pane').forEach(pane => {
+            pane.classList.remove('show', 'active');
+        });
+
+        if (tabName === 'lists') {
+            document.getElementById('tab-lists').classList.add('active');
+            document.getElementById('pane-lists').classList.add('show', 'active');
+        } else if (tabName === 'quizzes') {
+            document.getElementById('tab-quizzes').classList.add('active');
+            document.getElementById('pane-quizzes').classList.add('show', 'active');
+        }
+
+        const globalActiveTabInput = document.getElementById('active_tab');
+        if (globalActiveTabInput) {
+            globalActiveTabInput.value = tabName;
+        }
+    }
+
+    function showDemoMessage(msg) {
+        const el = document.getElementById('demoMessage');
+        el.textContent = msg;
+        el.classList.remove('d-none');
+        setTimeout(() => {
+            el.classList.add('d-none');
+        }, 4000);
+    }
+
+    // [신규 로직] 페이지 로딩 시 현재 주소창의 검색어와 탭 상태를 세션 스토리지에 저장합니다.
+    document.addEventListener("DOMContentLoaded", function() {
+        const urlParams = new URLSearchParams(window.location.search);
+        const currentKw = urlParams.get('kw') || '';
+        const currentTab = urlParams.get('tab') || 'lists';
+        
+        sessionStorage.setItem('search_kw', currentKw);
+        sessionStorage.setItem('active_tab', currentTab);
+    });
+</script>
+</html>

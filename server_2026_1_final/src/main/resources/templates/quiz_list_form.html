@@ -1,0 +1,393 @@
+<html layout:decorate="~{layout}">
+<div layout:fragment="content">
+    
+    <div class="container d-flex flex-column justify-content-center align-items-center my-5">
+        
+        <!-- [추가] 이전 화면으로 돌아가기 버튼 -->
+        <div class="w-100 mb-3" style="max-width: 800px;">
+            <button type="button" class="btn btn-light btn-sm fw-bold text-secondary rounded-pill px-3" onclick="history.back();" style="border: 1px solid #e2e8f0; background-color: #ffffff;">
+                <span style="position: relative; top: -1px;">&larr;</span> 뒤로 가기
+            </button>
+        </div>
+
+        <div class="bg-white rounded-3 p-4 soft-card" style="max-width: 800px; width: 100%;">
+            <div class="text-center mb-4">
+                <h3 class="fw-bold text-dark mb-1" style="letter-spacing: -1px;">퀴즈 세트 만들기</h3>
+                <p class="text-muted small m-0">나만의 단일 퀴즈들을 엮어 거대한 문제집을 만들어 보세요.</p>
+            </div>
+
+            <form th:action="@{/quizlist/create}" th:object="${quizListCreateForm}" method="post" id="mainQuizListForm">
+                <div th:replace="~{form_errors :: formErrorsFragment}"></div>
+                
+                <div class="mb-3">
+                    <label for="title" class="form-label fw-bold small text-secondary">세트 제목</label>
+                    <input type="text" th:field="*{title}" id="title" class="form-control rounded-pill border-light bg-light px-3 py-2 fw-semibold" placeholder="예: 자바 객체지향 기초 10문제" style="font-size: 0.85rem; box-shadow: none;">
+                </div>
+
+                <div class="mb-3">
+                    <label for="description" class="form-label fw-bold small text-secondary">세트 설명 (선택)</label>
+                    <textarea th:field="*{description}" id="description" class="form-control rounded-3 border-light bg-light px-3 py-2 fw-semibold" rows="2" placeholder="어떤 문제를 담고 있는지 간단히 소개해주세요." style="font-size: 0.9rem; box-shadow: none;"></textarea>
+                </div>
+
+                <!-- [추가] 키워드, 랜덤 순서, 숨기기 기능 스위치 배치 영역 -->
+                <div class="row align-items-end mb-4">
+                    <div class="col-md-7">
+                        <label for="listKeyword" class="form-label fw-bold small text-secondary">검색 키워드 (선택)</label>
+                        <input type="text" th:field="*{keyword}" id="listKeyword" class="form-control rounded-pill border-light bg-light px-3 py-2 fw-semibold" placeholder="쉼표(,)로 구분. 예: 백엔드, 자바, Spring" style="font-size: 0.85rem; box-shadow: none;">
+                    </div>
+                    <div class="col-md-5 pt-3 pt-md-0 d-flex justify-content-md-end gap-4">
+                        <div class="form-check form-switch p-0 d-flex align-items-center gap-2">
+                            <label class="form-check-label fw-bold small text-secondary mb-0" for="randomSwitch">랜덤 순서</label>
+                            <input class="form-check-input m-0" type="checkbox" th:field="*{randomOrder}" id="randomSwitch">
+                        </div>
+                        <div class="form-check form-switch p-0 d-flex align-items-center gap-2">
+                            <label class="form-check-label fw-bold small text-secondary mb-0" for="hiddenSwitch">목록 숨김</label>
+                            <input class="form-check-input m-0" type="checkbox" th:field="*{hidden}" id="hiddenSwitch">
+                        </div>
+                    </div>
+                </div>
+
+                <hr class="border-light my-4">
+
+                <div class="mb-4">
+                    <div class="d-flex justify-content-between align-items-center mb-3">
+                        <label class="form-label fw-bold small text-secondary m-0">포함할 퀴즈 선택</label>
+                        <button type="button" class="btn btn-sm btn-sky-outline py-1 px-3 fw-bold rounded-pill" data-bs-toggle="modal" data-bs-target="#ajaxQuizModal" style="font-size: 0.8rem;">
+                            + 실시간 퀴즈 만들기
+                        </button>
+                    </div>
+
+                    <div class="p-3 bg-light rounded-3 border border-light" style="max-height: 300px; overflow-y: auto;" id="quizSelectionContainer">
+                        
+                        <div id="newlyCreatedQuizzes"></div>
+                        
+                        <div th:if="${myQuizzes == null or myQuizzes.isEmpty()}" class="text-center py-4 text-muted small fw-bold" id="emptyQuizMsg">
+                            아직 만들어둔 퀴즈가 없습니다. 우측 상단의 '실시간 퀴즈 만들기'를 이용해 보세요!
+                        </div>
+                        
+                        <div th:each="q : ${myQuizzes}" class="form-check p-3 bg-white border border-light rounded-3 mb-2 d-flex align-items-center hover-shadow transition-all quiz-item-box" style="cursor: pointer;">
+                            <input class="form-check-input ms-1 me-3 quiz-checkbox" type="checkbox" name="quizIds" th:value="${q.id}" th:id="|chk_${q.id}|" style="transform: scale(1.2);" onchange="updateQuizSelection(this)">
+                            <label class="form-check-label w-100 fw-semibold text-dark text-truncate d-flex justify-content-between align-items-center" th:for="|chk_${q.id}|" style="font-size: 0.9rem; cursor: pointer;">
+                                <span class="d-flex align-items-center overflow-hidden">
+                                    <span class="badge badge-short-soft px-2 py-1 rounded-3 me-2 flex-shrink-0" th:if="${q.class.simpleName == 'ShortAnswerQuiz'}">주관식</span>
+                                    <span class="badge badge-multiple-soft px-2 py-1 rounded-3 me-2 flex-shrink-0" th:if="${q.class.simpleName == 'MultipleChoiceQuiz'}">선택형</span>
+                                    <span class="badge badge-ox-soft px-2 py-1 rounded-3 me-2 flex-shrink-0" th:if="${q.class.simpleName == 'OxQuiz'}">O / X</span>
+                                    <span class="text-truncate" th:text="${q.content}">퀴즈 질문 내용</span>
+                                </span>
+                                <span class="badge bg-primary rounded-circle selection-order d-none ms-2 flex-shrink-0" style="width: 24px; height: 24px; display: flex; align-items: center; justify-content: center;"></span>
+                            </label>
+                        </div>
+                        
+                    </div>
+                    <small class="text-primary fw-bold d-block mt-2 ms-1">
+                        📌 체크박스를 선택한 순서대로 세트의 문제 기준 순서가 결정됩니다. (랜덤 순서 활성화 시 설정한 순서는 무시됩니다.)
+                    </small>
+                </div>
+
+                <button type="submit" class="btn btn-sky-primary w-100 py-2 fw-bold" style="font-size: 0.95rem;">퀴즈 세트 생성하기</button>
+            </form>
+        </div>
+    </div>
+
+    <!-- [모달] 실시간 단일 퀴즈 생성창 -->
+    <div class="modal fade" id="ajaxQuizModal" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered" style="max-width: 650px;">
+            <div class="modal-content rounded-4 border-0 shadow-lg">
+                <div class="modal-header border-bottom-0 pb-0 px-4 pt-4">
+                    <h5 class="modal-title fw-bold text-dark" style="letter-spacing: -0.5px;">실시간 단일 퀴즈 만들기</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body px-4 pt-3 pb-4">
+                    <p class="text-muted small mb-4">여기서 만든 퀴즈는 내 단일 퀴즈 목록에도 자동으로 저장되며, 현재 세트 목록에 즉시 추가됩니다.</p>
+                    
+                    <form id="ajaxQuizForm">
+                        <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}" />
+                        
+                        <div id="ajaxErrorArea" class="alert alert-danger py-2 px-3 small fw-bold mb-3 border-0 d-none" style="background-color: #fee2e2; color: #b91c1c;"></div>
+
+                        <div class="mb-4">
+                            <label class="form-label fw-bold small text-secondary">퀴즈 유형 선택</label>
+                            <div class="d-flex gap-4">
+                                <div class="form-check">
+                                    <input class="form-check-input" type="radio" name="quizType" value="MULTIPLE" id="ajaxTypeMultiple" checked onchange="toggleAjaxQuizFields()">
+                                    <label class="form-check-label fw-semibold" for="ajaxTypeMultiple">선택형</label>
+                                </div>
+                                <div class="form-check">
+                                    <input class="form-check-input" type="radio" name="quizType" value="SHORT" id="ajaxTypeShort" onchange="toggleAjaxQuizFields()">
+                                    <label class="form-check-label fw-semibold" for="ajaxTypeShort">주관식</label>
+                                </div>
+                                <div class="form-check">
+                                    <input class="form-check-input" type="radio" name="quizType" value="OX" id="ajaxTypeOx" onchange="toggleAjaxQuizFields()">
+                                    <label class="form-check-label fw-semibold" for="ajaxTypeOx">O/X형</label>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="mb-3">
+                            <label for="ajaxContent" class="form-label fw-bold small text-secondary">문제 내용</label>
+                            <textarea name="content" id="ajaxContent" class="form-control rounded-3 border-light bg-light px-3 py-2 fw-semibold" rows="2" placeholder="질문을 입력하세요." style="box-shadow: none;"></textarea>
+                        </div>
+
+                        <!-- 선택형 영역 -->
+                        <div id="ajaxFieldMultiple" class="mb-4 p-3 bg-light rounded-3 border border-light">
+                            <div class="d-flex justify-content-between align-items-center mb-3">
+                                <label class="form-label fw-bold small text-secondary m-0">선택지 입력</label>
+                                <button type="button" class="btn btn-sm btn-sky-outline py-1 px-2 fw-bold rounded-pill" style="font-size: 0.75rem;" onclick="addAjaxOption()">+ 추가</button>
+                            </div>
+                            <div id="ajaxOptionsContainer">
+                                <div class="mb-2 d-flex align-items-center gap-2 ajax-option-row">
+                                    <span class="fw-bold text-muted small option-number">1.</span>
+                                    <input type="text" name="options[0]" class="form-control rounded-pill border-0 px-3 py-2 fw-semibold option-input" style="font-size: 0.85rem;">
+                                    <button type="button" class="btn btn-sm text-danger border-0 btn-remove-option fw-bold" style="display:none;" onclick="removeAjaxOption(this)">삭제</button>
+                                </div>
+                                <div class="mb-2 d-flex align-items-center gap-2 ajax-option-row">
+                                    <span class="fw-bold text-muted small option-number">2.</span>
+                                    <input type="text" name="options[1]" class="form-control rounded-pill border-0 px-3 py-2 fw-semibold option-input" style="font-size: 0.85rem;">
+                                    <button type="button" class="btn btn-sm text-danger border-0 btn-remove-option fw-bold" style="display:none;" onclick="removeAjaxOption(this)">삭제</button>
+                                </div>
+                            </div>
+                            <hr class="border-light my-3">
+                            <label class="form-label fw-bold small text-secondary">정답 번호 선택</label>
+                            <select name="correctOptionIndex" id="ajaxCorrectOptionIndex" class="form-select rounded-pill border-0 fw-semibold bg-white" style="font-size: 0.85rem;">
+                                <option value="0">1번이 정답입니다.</option>
+                                <option value="1">2번이 정답입니다.</option>
+                            </select>
+                        </div>
+
+                        <!-- 주관식 영역 -->
+                        <div id="ajaxFieldShort" class="mb-4 p-3 bg-light rounded-3 border border-light" style="display: none;">
+                            <label class="form-label fw-bold small text-secondary">주관식 정답</label>
+                            <input type="text" name="correctAnswer" class="form-control rounded-pill border-0 px-3 py-2 fw-semibold" style="font-size: 0.85rem;" placeholder="정답 쉼표(,)로 구분">
+                        </div>
+
+                        <!-- O/X형 영역 -->
+                        <div id="ajaxFieldOx" class="mb-4 p-3 bg-light rounded-3 border border-light" style="display: none;">
+                            <label class="form-label fw-bold small text-secondary mb-3">정답 선택</label>
+                            <div class="d-flex gap-4 px-2">
+                                <div class="form-check">
+                                    <input class="form-check-input" type="radio" name="answerOx" value="true" id="ajaxOxTrue">
+                                    <label class="form-check-label fw-bold text-primary" for="ajaxOxTrue">O (맞음)</label>
+                                </div>
+                                <div class="form-check">
+                                    <input class="form-check-input" type="radio" name="answerOx" value="false" id="ajaxOxFalse">
+                                    <label class="form-check-label fw-bold text-danger" for="ajaxOxFalse">X (틀림)</label>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- 기타 속성 -->
+                        <div class="row align-items-end mb-4">
+                            <div class="col-8">
+                                <label class="form-label fw-bold small text-secondary">키워드 (태그)</label>
+                                <input type="text" name="keyword" class="form-control rounded-pill border-light bg-light px-3 py-2 fw-semibold" placeholder="쉼표(,)로 구분" style="font-size: 0.85rem; box-shadow: none;">
+                            </div>
+                            <div class="col-4 d-flex justify-content-end align-items-center">
+                                <div class="form-check form-switch p-0 d-flex gap-2">
+                                    <label class="form-check-label fw-bold small text-secondary" for="ajaxHidden">목록에 숨김</label>
+                                    <input class="form-check-input m-0" type="checkbox" name="hidden" id="ajaxHidden">
+                                </div>
+                            </div>
+                        </div>
+
+                        <button type="button" class="btn btn-sky-primary w-100 py-2 fw-bold" onclick="submitAjaxQuiz()">퀴즈 실시간 생성</button>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script layout:fragment="script" th:inline="javascript">
+    
+    // ===== 퀴즈 순서 제어 및 하이라이트 효과 로직 =====
+    
+    let selectedQuizOrder = /*[[${quizListCreateForm.quizIds} != null ? ${quizListCreateForm.quizIds} : null]]*/ null;
+    
+    if (selectedQuizOrder === null) {
+        selectedQuizOrder = [];
+    } else {
+        selectedQuizOrder = selectedQuizOrder.map(String);
+    }
+
+    function updateQuizSelection(checkbox) {
+        const box = checkbox.closest('.quiz-item-box');
+        const quizId = checkbox.value;
+
+        if (checkbox.checked) {
+            box.classList.remove('bg-white', 'border-light');
+            box.classList.add('bg-primary', 'bg-opacity-10', 'border-primary');
+            selectedQuizOrder.push(quizId);
+        } else {
+            box.classList.add('bg-white', 'border-light');
+            box.classList.remove('bg-primary', 'bg-opacity-10', 'border-primary');
+            selectedQuizOrder = selectedQuizOrder.filter(id => id !== quizId);
+        }
+        renderQuizOrder();
+    }
+
+    function renderQuizOrder() {
+        const allBoxes = document.querySelectorAll('.quiz-item-box');
+        allBoxes.forEach(box => {
+            const checkbox = box.querySelector('.quiz-checkbox');
+            const orderBadge = box.querySelector('.selection-order');
+            const index = selectedQuizOrder.indexOf(checkbox.value);
+
+            if (index > -1) {
+                orderBadge.textContent = index + 1;
+                orderBadge.classList.remove('d-none');
+            } else {
+                orderBadge.classList.add('d-none');
+            }
+        });
+    }
+
+    document.getElementById('mainQuizListForm').addEventListener('submit', function(e) {
+        e.preventDefault(); 
+        
+        const checkboxes = document.querySelectorAll('.quiz-checkbox');
+        checkboxes.forEach(cb => cb.removeAttribute('name')); 
+        
+        selectedQuizOrder.forEach(id => {
+            const hiddenInput = document.createElement('input');
+            hiddenInput.type = 'hidden';
+            hiddenInput.name = 'quizIds';
+            hiddenInput.value = id;
+            this.appendChild(hiddenInput);
+        });
+        
+        this.submit(); 
+    });
+
+
+    // ===== AJAX 퀴즈 생성 및 DOM 제어 로직 =====
+    
+    function submitAjaxQuiz() {
+        const form = document.getElementById('ajaxQuizForm');
+        const formData = new FormData(form);
+        const errorArea = document.getElementById('ajaxErrorArea');
+
+        fetch('/quiz/api/create', {
+            method: 'POST',
+            body: formData
+        })
+        .then(response => {
+            if (!response.ok) {
+                return response.text().then(text => { throw new Error(text) });
+            }
+            return response.json();
+        })
+        .then(data => {
+            errorArea.classList.add('d-none');
+            const modalEl = document.getElementById('ajaxQuizModal');
+            const modalInstance = bootstrap.Modal.getInstance(modalEl);
+            modalInstance.hide();
+            
+            const emptyMsg = document.getElementById('emptyQuizMsg');
+            if(emptyMsg) emptyMsg.style.display = 'none';
+
+            let badgeClass = '';
+            let displayType = data.type;
+            if (data.type === '선택형') {
+                badgeClass = 'badge-multiple-soft';
+            } else if (data.type === '단답형' || data.type === '주관식') {
+                badgeClass = 'badge-short-soft';
+                displayType = '주관식';
+            } else if (data.type === 'O/X형') {
+                badgeClass = 'badge-ox-soft';
+                displayType = 'O / X';
+            }
+
+            const newlyContainer = document.getElementById('newlyCreatedQuizzes');
+            const newDiv = document.createElement('div');
+            newDiv.className = 'form-check p-3 bg-primary bg-opacity-10 border border-primary rounded-3 mb-2 d-flex align-items-center hover-shadow transition-all quiz-item-box';
+            newDiv.style.cursor = 'pointer';
+            newDiv.innerHTML = `
+                <input class="form-check-input ms-1 me-3 quiz-checkbox" type="checkbox" value="${data.id}" id="chk_${data.id}" style="transform: scale(1.2);" checked onchange="updateQuizSelection(this)">
+                <label class="form-check-label w-100 fw-semibold text-dark text-truncate d-flex justify-content-between align-items-center" for="chk_${data.id}" style="font-size: 0.9rem; cursor: pointer;">
+                    <span class="d-flex align-items-center overflow-hidden">
+                        <span class="badge bg-info text-white border-0 me-2 flex-shrink-0">방금 생성됨</span>
+                        <span class="badge ${badgeClass} px-2 py-1 rounded-3 me-2 flex-shrink-0">${displayType}</span>
+                        <span class="text-truncate">${data.content}</span>
+                    </span>
+                    <span class="badge bg-primary rounded-circle selection-order ms-2 flex-shrink-0" style="width: 24px; height: 24px; display: flex; align-items: center; justify-content: center;"></span>
+                </label>
+            `;
+            newlyContainer.prepend(newDiv);
+
+            selectedQuizOrder.push(data.id.toString());
+            renderQuizOrder();
+
+            form.reset();
+            updateAjaxOptionsUI();
+            toggleAjaxQuizFields();
+        })
+        .catch(error => {
+            errorArea.textContent = error.message;
+            errorArea.classList.remove('d-none');
+        });
+    }
+
+    const MAX_OPT = 4;
+    const MIN_OPT = 2;
+
+    function toggleAjaxQuizFields() {
+        const type = document.querySelector('input[type="radio"][name="quizType"]:checked').value;
+        document.getElementById('ajaxFieldMultiple').style.display = type === 'MULTIPLE' ? 'block' : 'none';
+        document.getElementById('ajaxFieldShort').style.display = type === 'SHORT' ? 'block' : 'none';
+        document.getElementById('ajaxFieldOx').style.display = type === 'OX' ? 'block' : 'none';
+    }
+
+    function updateAjaxOptionsUI() {
+        const rows = document.querySelectorAll('.ajax-option-row');
+        const selectCorrect = document.getElementById('ajaxCorrectOptionIndex');
+        selectCorrect.innerHTML = '';
+        
+        rows.forEach((row, index) => {
+            row.querySelector('.option-number').innerText = (index + 1) + '.';
+            row.querySelector('.option-input').name = 'options[' + index + ']';
+            
+            const btnRemove = row.querySelector('.btn-remove-option');
+            if (btnRemove) btnRemove.style.display = index >= MIN_OPT ? 'inline-block' : 'none';
+
+            const optionNode = document.createElement('option');
+            optionNode.value = index;
+            optionNode.text = (index + 1) + '번이 정답입니다.';
+            selectCorrect.appendChild(optionNode);
+        });
+    }
+
+    function addAjaxOption() {
+        const container = document.getElementById('ajaxOptionsContainer');
+        const rows = document.querySelectorAll('.ajax-option-row');
+        if (rows.length >= MAX_OPT) return;
+
+        const newRow = document.createElement('div');
+        newRow.className = 'mb-2 d-flex align-items-center gap-2 ajax-option-row';
+        newRow.innerHTML = `
+            <span class="fw-bold text-muted small option-number"></span>
+            <input type="text" class="form-control rounded-pill border-0 px-3 py-2 fw-semibold option-input" style="font-size: 0.85rem;">
+            <button type="button" class="btn btn-sm text-danger border-0 btn-remove-option fw-bold" onclick="removeAjaxOption(this)">삭제</button>
+        `;
+        container.appendChild(newRow);
+        updateAjaxOptionsUI();
+    }
+
+    function removeAjaxOption(btn) {
+        btn.closest('.ajax-option-row').remove();
+        updateAjaxOptionsUI();
+    }
+
+    document.addEventListener("DOMContentLoaded", function() {
+        toggleAjaxQuizFields();
+        updateAjaxOptionsUI();
+
+        const existingCheckboxes = document.querySelectorAll('.quiz-checkbox:checked');
+        existingCheckboxes.forEach(cb => {
+            if (!selectedQuizOrder.includes(cb.value)) {
+                selectedQuizOrder.push(cb.value);
+                updateQuizSelection(cb);
+            }
+        });
+    });
+</script>
+</html>

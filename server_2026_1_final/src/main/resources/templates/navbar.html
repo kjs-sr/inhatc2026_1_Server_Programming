@@ -1,0 +1,55 @@
+<nav th:fragment="navbarFragment" class="container">
+    <div class="navbar">
+        <!-- 1. 브랜드 로고 -->
+        <a class="navbar-brand text-dark fs-4 m-0 d-flex align-items-center gap-1" href="/" style="font-weight: 800; letter-spacing: -1px;">
+            뭐였더라? <span class="badge bg-info text-white fs-6 ms-1 border-0 fw-bold" style="background-color: var(--sky-primary) !important;">Mwoyeotdeora</span>
+        </a>
+
+        <!-- 2. 네비게이터 통합 슬림형 와이드 검색창 (너비 660px 고정) -->
+        <form th:action="@{/}" method="get" id="globalSearchForm" class="d-flex mx-auto my-2 my-lg-0 w-100 px-lg-4" style="max-width: 660px;">
+            <div class="input-group input-group-sm border-0 rounded-pill bg-light p-1 align-items-center" style="border: 1px solid #e2e8f0 !important;">
+                <input type="text" name="kw" id="search_kw" th:value="${kw}" class="form-control border-0 bg-transparent fw-semibold px-3 text-dark" placeholder="풀고 싶은 주제를 검색해 봐요!" style="font-size: 0.85rem; box-shadow: none;">
+                <input type="hidden" id="active_tab" name="tab" th:value="${activeTab != null ? activeTab : 'lists'}">
+                <button class="btn btn-sky-primary text-nowrap flex-shrink-0" type="submit" style="font-weight: 600; font-size: 0.8rem; padding: 6px 16px !important;">검색</button>
+            </div>
+        </form>
+
+        <!-- 3. 권한별 동적 메뉴 영역 -->
+        <ul class="navbar-menu-list d-flex align-items-center list-unstyled m-0 gap-2 p-0">
+            
+            <!-- [미인증 사용자] -->
+            <li class="nav-item" sec:authorize="isAnonymous()">
+                <a class="nav-link fw-bold text-secondary btn btn-sm px-3 border-0" th:href="@{/user/signin}" style="font-size:0.85rem;">로그인</a>
+            </li>
+            <li class="nav-item" sec:authorize="isAnonymous()">
+                <a class="btn btn-sky-primary btn-sm px-3" th:href="@{/user/signup}">회원가입</a>
+            </li>
+
+            <!-- [인증 사용자 공통] 커스텀 Principal 없이, 타임리프의 Spring Bean 호출(@) 문법으로 Repository에서 닉네임 직접 조회 -->
+			<li class="nav-item d-none d-md-block" sec:authorize="isAuthenticated()">
+			    <!-- 컨트롤러에서 전달받은 nickname 변수를 사용합니다 -->
+			    <span class="nav-link fw-bold text-dark m-0 pe-2" style="cursor: default;" 
+			          th:text="|${nickname}님|">사용자</span>
+			</li>
+
+            <!-- [관리자 전용] ADMIN 권한이 있는 경우에만 '관리' 메뉴 노출 -->
+            <li class="nav-item" sec:authorize="hasRole('ADMIN')">
+                <a class="btn btn-sm fw-bold text-primary px-2 border-0" th:href="@{/admin/dashboard}" style="font-size:0.85rem;">관리</a>
+            </li>
+
+            <!-- [인증 사용자 공통] 마이페이지 메뉴 -->
+            <li class="nav-item" sec:authorize="isAuthenticated()">
+                <a class="btn btn-sm fw-bold text-secondary px-2 border-0" th:href="@{/user/mypage}" style="font-size:0.85rem;">마이페이지</a>
+            </li>
+
+            <!-- [인증 사용자 공통] 로그아웃 버튼 -->
+            <li class="nav-item" sec:authorize="isAuthenticated()">
+                <form th:action="@{/user/signout}" method="post" class="m-0 ms-1">
+                    <button type="submit" class="btn btn-sky-outline btn-sm fw-bold">로그아웃</button>
+                </form>
+            </li>
+            
+        </ul>
+        
+    </div>
+</nav>
